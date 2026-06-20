@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Study time Pro</title>
+    <style>
+      :root {
+        --primary: #4f46e5;
+        --secondary: #ff0000;
+        --bg: #f3f4f6;
+        --card: #ffffff;
+        --text: #1f2937;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: var(--bg);
+        color: var(--text);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px;
+      }
+
+      .container {
+        background-color: var(--card);
+        padding: 2rem;
+        border-radius: 16px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        width: 100%;
+        max-width: 550px;
+      }
+
+      h1 {
+        text-align: center;
+        color: var(--primary);
+        margin-bottom: 1.5rem;
+        font-size: 1.8rem;
+      }
+
+      .youtube-section {
+        background: #fff5f5;
+        border: 1px solid #ffcccc;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+      }
+
+      .youtube-input-group {
+        display: flex;
+        gap: 10px;
+      }
+
+      .btn-fetch {
+        background-color: var(--secondary);
+        color: white;
+        border: none;
+        padding: 10px 15px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+        white-space: nowrap;
+        transition: 0.3s;
+      }
+      .btn-fetch:hover {
+        background-color: #cc0000;
+      }
+
+      .loader {
+        display: none;
+        margin-top: 10px;
+        color: #666;
+        font-size: 0.9em;
+        text-align: center;
+      }
+      .error {
+        color: red;
+        margin-top: 5px;
+        font-size: 0.85em;
+        text-align: center;
+      }
+
+      .input-group {
+        margin-bottom: 1rem;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: bold;
+        font-size: 0.9rem;
+      }
+
+      input[type="text"],
+      input[type="number"] {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e5e7eb;
+        border-radius: 8px;
+        font-size: 1.1rem;
+        box-sizing: border-box;
+        transition: all 0.3s;
+      }
+
+      input:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+      }
+
+      .result-box {
+        margin-top: 2rem;
+        padding: 1.5rem;
+        background-color: #eef2ff;
+        border-radius: 12px;
+        border: 1px solid #c7d2fe;
+        opacity: 0;
+        transform: translateY(10px);
+        transition: all 0.5s ease;
+      }
+
+      .result-box.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .progress-container {
+        width: 100%;
+        background-color: #dfe7ff;
+        border-radius: 10px;
+        margin: 15px 0;
+        height: 24px;
+        overflow: hidden;
+      }
+
+      .progress-bar {
+        height: 100%;
+        background: linear-gradient(90deg, var(--primary) 0%, #6366f1 100%);
+        width: 0%;
+        transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 0.85rem;
+        font-weight: bold;
+      }
+
+      .stats {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 15px;
+        font-size: 0.95rem;
+        background: white;
+        padding: 10px;
+        border-radius: 8px;
+      }
+
+      .time-card {
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 10px;
+        text-align: center;
+      }
+
+      .highlight {
+        font-weight: 800;
+        color: var(--primary);
+        font-size: 1.4rem;
+        display: block;
+        margin-top: 5px;
+      }
+
+      .sub-text {
+        font-size: 0.8rem;
+        color: #6b7280;
+      }
+
+      hr {
+        border: 0;
+        border-top: 1px solid #e5e7eb;
+        margin: 20px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>⚡Study Time</h1>
+
+      <div class="youtube-section">
+        <label>🔗 رابط قائمة التشغيل:</label>
+        <div class="youtube-input-group">
+          <input
+            type="text"
+            id="playlistUrl"
+            placeholder="https://www.youtube.com/playlist?list=..."
+          />
+          <button class="btn-fetch" onclick="fetchYoutubeData()">
+            جلب البيانات
+          </button>
+        </div>
+        <div id="loader" class="loader">جاري سحب كل الصفحات...</div>
+        <div id="errorMsg" class="error"></div>
+      </div>
+
+      <hr />
+
+      <div class="input-group">
+        <label>عدد الفيديوهات الكلي:</label>
+        <input type="number" id="totalItems" placeholder="0" />
+      </div>
+
+      <div class="input-group">
+        <label>متوسط مدة الفيديو (بالدقائق):</label>
+        <input type="number" id="avgDuration" placeholder="0" step="0.1" />
+      </div>
+
+      <div class="input-group">
+        <label>كم فيديو أنهيت؟</label>
+        <input type="number" id="completedItems" placeholder="0" />
+      </div>
+
+      <div class="result-box" id="resultBox">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <h3>📊 مستوى التقدم</h3>
+          <span
+            id="percentText"
+            style="color: var(--primary); font-weight: bold"
+            >0%</span
+          >
+        </div>
+
+        <div class="progress-container">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <div class="stats">
+          <span>✅ منجز: <b id="itemsDone">0</b></span>
+          <span>⏳ متبقي: <b id="itemsLeft">0</b></span>
+        </div>
+
+        <div class="time-card">
+          <span class="highlight" style="margin-top: 5px; display: block ">مشاهدة صافية: <span id="rawTime">--</span></span>
+          <span class="sub-text">الوقت المتوقع للإنهاء (مع الدراسة والراحة)</span>
+          <span class="sub-text" id="realTime" style="margin-top: 5px; display: block ">--</span>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const API_KEY = "AIzaSyAnAV8OtAbmZr21ZnKylBsJKz3qytDyO00"; // مفتاحك
+
+      async function fetchYoutubeData() {
+        const urlInput = document.getElementById("playlistUrl").value;
+        const errorMsg = document.getElementById("errorMsg");
+        const loader = document.getElementById("loader");
+
+        errorMsg.textContent = "";
+
+        const playlistId = extractPlaylistId(urlInput);
+        if (!playlistId) {
+          errorMsg.textContent = "الرابط غير صحيح، تأكد من وجود list=";
+          return;
+        }
+
+        loader.style.display = "block";
+
+        try {
+          let allVideoIds = [];
+          let nextPageToken = "";
+
+          // 1. Loop لجلب كل الفيديوهات (Pagination)
+          // نستمر في الطلب طالما يوجد nextPageToken
+          do {
+            const playlistUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=${playlistId}&key=${API_KEY}&pageToken=${
+              nextPageToken || ""
+            }`;
+
+            const response = await fetch(playlistUrl);
+            const data = await response.json();
+
+            if (data.error) throw new Error(data.error.message);
+
+            // تجميع الـ IDs
+            if (data.items) {
+              data.items.forEach((item) => {
+                allVideoIds.push(item.contentDetails.videoId);
+              });
+            }
+
+            // تحديث التوكن للصفحة التالية
+            nextPageToken = data.nextPageToken;
+          } while (nextPageToken); // التكرار
+
+          if (allVideoIds.length === 0) throw new Error("القائمة فارغة");
+
+          // 2. جلب التفاصيل (Batching)
+          // نقسم الـ IDs لمجموعات من 50 لأن رابط video details لا يقبل أكثر من ذلك
+          let totalSeconds = 0;
+
+          // نقفز 50 في كل مرة
+          for (let i = 0; i < allVideoIds.length; i += 50) {
+            // نأخذ شريحة من 50 فيديو
+            const chunk = allVideoIds.slice(i, i + 50).join(",");
+
+            const videosUrl = `https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${chunk}&key=${API_KEY}`;
+            const videosResponse = await fetch(videosUrl);
+            const videosData = await videosResponse.json();
+
+            if (videosData.items) {
+              videosData.items.forEach((video) => {
+                totalSeconds += parseDuration(video.contentDetails.duration);
+              });
+            }
+          }
+
+          // الحسابات النهائية
+          const count = allVideoIds.length;
+          const avgSeconds = totalSeconds / count;
+          const avgMinutes = (avgSeconds / 60).toFixed(1);
+
+          document.getElementById("totalItems").value = count;
+          document.getElementById("avgDuration").value = avgMinutes;
+
+          calculateProgress();
+        } catch (error) {
+          console.error(error);
+          errorMsg.textContent = "خطأ: " + error.message;
+        } finally {
+          loader.style.display = "none";
+        }
+      }
+
+      function extractPlaylistId(url) {
+        const reg = /[&?]list=([^&]+)/i;
+        const match = reg.exec(url);
+        return match ? match[1] : null;
+      }
+
+      function parseDuration(duration) {
+        const match = duration.match(/PT(\d+H)?(\d+M)?(\d+S)?/);
+        const hours = parseInt(match && match[1]) || 0;
+        const minutes = parseInt(match && match[2]) || 0;
+        const seconds = parseInt(match && match[3]) || 0;
+        return hours * 3600 + minutes * 60 + seconds;
+      }
+
+      // --- Logic المخطط ---
+      const inputs = [
+        document.getElementById("totalItems"),
+        document.getElementById("avgDuration"),
+        document.getElementById("completedItems"),
+      ];
+      const resultBox = document.getElementById("resultBox");
+
+      inputs.forEach((input) => {
+        input.addEventListener("input", calculateProgress);
+      });
+
+      function calculateProgress() {
+        let total = parseInt(document.getElementById("totalItems").value) || 0;
+        let duration =
+          parseFloat(document.getElementById("avgDuration").value) || 0;
+        let completed =
+          parseInt(document.getElementById("completedItems").value) || 0;
+
+        if (total > 0 || duration > 0) {
+          resultBox.classList.add("visible");
+        } else {
+          resultBox.classList.remove("visible");
+          return;
+        }
+
+        if (completed > total) {
+          completed = total;
+          document.getElementById("completedItems").value = total;
+        }
+
+        let remainingItems = total - completed;
+        let percentage =
+          total === 0 ? 0 : Math.round((completed / total) * 100);
+
+        let rawMinutesRemaining = remainingItems * duration;
+
+        let studyFactor = 1.5;
+        let activeStudyTime = rawMinutesRemaining * studyFactor;
+
+        let breakTime = Math.floor(activeStudyTime / 50) * 10;
+        let totalTimeNeeded = activeStudyTime + breakTime;
+
+        let bar = document.getElementById("progressBar");
+        bar.style.width = percentage + "%";
+        bar.innerText = percentage > 10 ? percentage + "%" : "";
+
+        document.getElementById("percentText").innerText = percentage + "%";
+        document.getElementById("itemsDone").innerText = completed;
+        document.getElementById("itemsLeft").innerText = remainingItems;
+
+        document.getElementById("rawTime").innerText =
+          convertToHours(rawMinutesRemaining);
+
+        if (remainingItems === 0 && total > 0) {
+          document.getElementById("realTime").innerText = "أنجزت المهمة! 🚀";
+          document.getElementById("realTime").style.color = "#10b981";
+        } else {
+          document.getElementById("realTime").innerText =
+            convertToHours(totalTimeNeeded);
+          document.getElementById("realTime").style.color = "#6b7280";
+        }
+      }
+
+      function convertToHours(minutes) {
+        if (minutes <= 0) return "0 دقيقة";
+        let h = Math.floor(minutes / 60);
+        let m = Math.floor(minutes % 60);
+
+        if (h > 0) return `${h} ساعة و ${Math.round(m)} دقيقة`;
+        return `${Math.round(m)} دقيقة`;
+      }
+    </script>
+  </body>
+</html>
